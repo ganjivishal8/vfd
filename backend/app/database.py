@@ -1,15 +1,20 @@
-# app/database.py
+# backend/app/database.py
 import os
 from sqlalchemy import create_engine
 from sqlalchemy.orm import declarative_base, sessionmaker
 
-# Uses local SQLite file; when migrating to Postgres later, only change this string!
-DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./boutique.db")
+# Calculate absolute directory path of the backend folder
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DB_PATH = os.path.join(BASE_DIR, "boutique.db")
 
-# check_same_thread=False is required for SQLite to handle multi-threaded FastAPI requests
+# Force absolute path so all commands connect to the exact same physical file
+DATABASE_URL = f"sqlite:///{DB_PATH}"
+
+print(f"🔗 [DATABASE CONNECTED]: Using physical file -> {DB_PATH}")
+
 engine = create_engine(
     DATABASE_URL, 
-    connect_args={"check_same_thread": False} if "sqlite" in DATABASE_URL else {}
+    connect_args={"check_same_thread": False}
 )
 
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)

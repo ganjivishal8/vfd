@@ -39,8 +39,12 @@ class CatalogItemOut(BaseModel):
         from_attributes = True
 
 class UserCreate(BaseModel):
-    full_name: str
-    phone_number: str
+    full_name: str = Field(..., min_length=2, max_length=100, description="Customer's full name")
+    phone_number: str = Field(
+        ...,
+        pattern=r"^[6-9]\d{9}$",
+        description="Strict 10-digit Indian mobile number starting with 6, 7, 8, or 9"
+    )
     email: Optional[str] = None
     address: Optional[str] = None
     marketing_opt_in: bool = True
@@ -91,12 +95,23 @@ class MeasurementOut(BaseModel):
     class Config:
         from_attributes = True
 
+# class OrderCreate(BaseModel):
+#     user_id: str
+#     design_id: str
+#     measurement_profile_id: str
+#     fabric_provided_by_client: bool = True
+#     customization_notes: Optional[str] = None
+
+# 1. Update OrderCreate Schema to accept optional add-ons
 class OrderCreate(BaseModel):
     user_id: str
     design_id: str
     measurement_profile_id: str
     fabric_provided_by_client: bool = True
     customization_notes: Optional[str] = None
+    lining_required: bool = False      # +150 INR
+    latkan_tassels: bool = False       # +100 INR
+    cancan_padding: bool = False       # +350 INR
 
 class OrderOut(BaseModel):
     id: str
@@ -198,17 +213,66 @@ def get_user_measurements(user_id: str, db: Session = Depends(get_db)):
 
 # ----------------- SPRINT 3: ORDER WORKFLOW APIS ----------------- #
 
+'''
+# @app.post("/api/v1/orders")
+# def create_order(payload: OrderCreate, db: Session = Depends(get_db)):
+#     # Verify design exists
+#     design = db.query(CatalogDesign).filter(CatalogDesign.id == payload.design_id).first()
+#     if not design:
+#         raise HTTPException(status_code=404, detail="Design not found")
+        
+#     # Verify measurement profile exists
+#     measurement = db.query(MeasurementProfile).filter(MeasurementProfile.id == payload.measurement_profile_id).first()
+#     if not measurement:
+#         raise HTTPException(status_code=404, detail="Measurement profile not found")
+
+#     new_order = Order(
+#         id=str(uuid.uuid4()),
+#         user_id=payload.user_id,
+#         design_id=payload.design_id,
+#         measurement_profile_id=payload.measurement_profile_id,
+#         status="ORDER_PLACED",
+#         stitching_price=design.base_stitching_price,
+#         total_amount=design.base_stitching_price,
+#         customization_notes=payload.customization_notes
+#     )
+#     db.add(new_order)
+#     db.commit()
+#     db.refresh(new_order)
+#     return {
+#         "status": "success",
+#         "order_id": new_order.id,
+#         "current_status": new_order.status,
+#         "total_amount": new_order.total_amount
+#     } '''
+
+# 2. Update the create_order route
+# backend/main.py (Orders Section)
+
+# 1. Order Creation (Your existing logic)
 @app.post("/api/v1/orders")
 def create_order(payload: OrderCreate, db: Session = Depends(get_db)):
-    # Verify design exists
     design = db.query(CatalogDesign).filter(CatalogDesign.id == payload.design_id).first()
     if not design:
         raise HTTPException(status_code=404, detail="Design not found")
-        
-    # Verify measurement profile exists
+
     measurement = db.query(MeasurementProfile).filter(MeasurementProfile.id == payload.measurement_profile_id).first()
     if not measurement:
         raise HTTPException(status_code=404, detail="Measurement profile not found")
+
+    # Itemized Cost Calculation
+    base_price = design.base_stitching_price
+    addon_cost = 0.0
+    if payload.lining_required:
+        addon_cost += 150.0
+    if payload.latkan_tassels:
+        addon_cost += 100.0
+    if payload.cancan_padding:
+        addon_cost += 350.0
+
+    subtotal = base_price + addon_cost
+    gst_tax = round(subtotal * 0.05, 2)  # 5% GST
+    total_amount = round(subtotal + gst_tax, 2)
 
     new_order = Order(
         id=str(uuid.uuid4()),
@@ -216,37 +280,51 @@ def create_order(payload: OrderCreate, db: Session = Depends(get_db)):
         design_id=payload.design_id,
         measurement_profile_id=payload.measurement_profile_id,
         status="ORDER_PLACED",
-        stitching_price=design.base_stitching_price,
-        total_amount=design.base_stitching_price,
+        stitching_price=base_price,
+        total_amount=total_amount,
         customization_notes=payload.customization_notes
     )
     db.add(new_order)
     db.commit()
     db.refresh(new_order)
+
     return {
         "status": "success",
         "order_id": new_order.id,
-        "current_status": new_order.status,
         "total_amount": new_order.total_amount
     }
 
-@app.get("/api/v1/orders/user/{user_id}")
-def get_user_orders(user_id: str, db: Session = Depends(get_db)):
-    orders = db.query(Order).filter(Order.user_id == user_id).order_by(Order.created_at.desc()).all()
+# 2. Query Orders with optional query parameter: GET /api/v1/orders?user_id=...
+# (THIS WAS MISSING, WHICH CAUSED THE 405 METHOD NOT ALLOWED)
+@app.get("/api/v1/orders")
+def get_orders(user_id: Optional[str] = None, db: Session = Depends(get_db)):
+    query = db.query(Order)
+    if user_id:
+        query = query.filter(Order.user_id == user_id)
+    orders = query.order_by(Order.created_at.desc()).all()
+
     result = []
     for o in orders:
+        design = db.query(CatalogDesign).filter(CatalogDesign.id == o.design_id).first()
+        fit = db.query(MeasurementProfile).filter(MeasurementProfile.id == o.measurement_profile_id).first()
         result.append({
             "id": o.id,
-            "status": o.status,
-            "total_amount": o.total_amount,
-            "customization_notes": o.customization_notes,
-            "created_at": o.created_at.strftime("%d %b %Y, %I:%M %p"),
-            "design_title": o.design.title if o.design else "Custom Garment",
-            "design_image": o.design.image_url if o.design else None,
-            "garment_type": o.measurement_profile.garment_type if o.measurement_profile else "Stitching",
-            "fit_label": o.measurement_profile.profile_name if o.measurement_profile else "Standard"
+            "status": o.status or "ORDER_PLACED",
+            "total_amount": float(o.total_amount or 650.0),
+            "customization_notes": o.customization_notes or "",
+            "created_at": o.created_at.strftime("%d %b %Y, %I:%M %p") if o.created_at else "Today",
+            "design_title": design.title if design else "Custom Stitching",
+            "design_image": design.image_url if design else None,
+            "garment_type": fit.garment_type if fit else "Stitching",
+            "fit_label": fit.profile_name if fit else "Standard"
         })
     return result
+
+# 3. Path-parameter backward compatibility: GET /api/v1/orders/user/{user_id}
+@app.get("/api/v1/orders/user/{user_id}")
+def get_user_orders(user_id: str, db: Session = Depends(get_db)):
+    return get_orders(user_id=user_id, db=db)
+
 
 @app.patch("/api/v1/orders/{order_id}/status")
 def update_order_status(order_id: str, payload: OrderStatusUpdate, db: Session = Depends(get_db)):
@@ -258,3 +336,45 @@ def update_order_status(order_id: str, payload: OrderStatusUpdate, db: Session =
     db.commit()
     db.refresh(order)
     return {"status": "success", "order_id": order.id, "new_status": order.status}
+
+
+@app.get("/api/v1/orders/{order_id}/bill")
+def get_order_bill(order_id: str, db: Session = Depends(get_db)):
+    order = db.query(Order).filter(Order.id == order_id).first()
+    if not order:
+        raise HTTPException(status_code=404, detail="Order not found")
+
+    # Safe independent queries to prevent SQLite lazy-load errors
+    user = db.query(User).filter(User.id == order.user_id).first()
+    design = db.query(CatalogDesign).filter(CatalogDesign.id == order.design_id).first()
+    fit = db.query(MeasurementProfile).filter(MeasurementProfile.id == order.measurement_profile_id).first()
+
+    base_price = float(order.stitching_price or (design.base_stitching_price if design else 500.0))
+    total = float(order.total_amount or base_price)
+    
+    # Cost decomposition
+    subtotal = round(total / 1.05, 2)
+    gst = round(total - subtotal, 2)
+    addons = max(0.0, round(subtotal - base_price, 2))
+
+    return {
+        "bill_number": f"MS-INV-{order.id[:8].upper()}",
+        "order_date": order.created_at.strftime("%d %B %Y") if order.created_at else "Today",
+        "customer": {
+            "name": user.full_name if user else "Customer",
+            "phone": user.phone_number if user else "N/A"
+        },
+        "garment": {
+            "title": design.title if design else "Boutique Garment",
+            "category": design.category if design else "Stitching",
+            "fit_label": fit.profile_name if fit else "Custom Fit"
+        },
+        "line_items": [
+            {"item": f"Base Tailoring Labor ({design.category if design else 'Garment'})", "amount": base_price},
+            {"item": "Custom Add-ons & Finishing Details", "amount": addons},
+            {"item": "Applicable GST (5%)", "amount": gst}
+        ],
+        "total_amount": total,
+        "payment_status": "Pay on Trial / Pickup",
+        "order_status": order.status
+    }
