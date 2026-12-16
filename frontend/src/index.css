@@ -1,9 +1,115 @@
+/* frontend/src/index.css */
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400;1,600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@400;500;600;700&display=swap');
+
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-body {
-  background-color: #f8fafc;
-  color: #1e293b;
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+/* ==========================================================================
+   WEFDE THEME CONFIGURATION
+   Uncomment ONE palette below to change the colors across the entire website!
+   ========================================================================== */
+
+/* --------------------------------------------------
+   ACTIVE THEME: Peacock Teal & Pearl (Default)
+   -------------------------------------------------- */
+:root {
+  --app-bg: #F8FAFC;                     /* Main page background */
+  --nav-bg: rgba(248, 250, 252, 0.95);  /* Sticky navigation header background */
+  --nav-border: #E2E8F0;                 /* Header bottom line */
+  --ribbon-bg: #042F2E;                  /* Top announcement ribbon */
+  --btn-main: #0F766E;                   /* Primary buttons & logo (Teal) */
+  --btn-hover: #115E59;                  /* Button hover state */
+  --btn-text: #FFFFFF;                   /* Button text */
+  --accent-gold: #F59E0B;                /* Gold badges & highlights */
+}
+
+/* --------------------------------------------------
+   THEME 2: Royal Gulabi & Warm Muslin
+   (To use: Comment out Theme above, and remove /* and * / here)
+   -------------------------------------------------- */
+/*
+:root {
+  --app-bg: #FAF7F2;
+  --nav-bg: rgba(250, 247, 242, 0.95);
+  --nav-border: #FDE68A;
+  --ribbon-bg: #4C0519;
+  --btn-main: #881337;
+  --btn-hover: #700E2C;
+  --btn-text: #FFFFFF;
+  --accent-gold: #F59E0B;
+}
+*/
+
+/* --------------------------------------------------
+   THEME 3: Haldi & Kumkum (Marigold & Terracotta)
+   (To use: Comment out Theme above, and remove /* and * / here)
+   -------------------------------------------------- */
+/*
+:root {
+  --app-bg: #FFFDF7;
+  --nav-bg: rgba(255, 253, 247, 0.95);
+  --nav-border: #FED7AA;
+  --ribbon-bg: #7C2D12;
+  --btn-main: #9A3412;
+  --btn-hover: #7C2D12;
+  --btn-text: #FFFFFF;
+  --accent-gold: #F59E0B;
+}
+*/
+
+/* --------------------------------------------------
+   THEME 4: Jamun & Sand (Deep Royal Plum)
+   (To use: Comment out Theme above, and remove /* and * / here)
+   -------------------------------------------------- */
+/*
+:root {
+  --app-bg: #FAF9F6;
+  --nav-bg: rgba(250, 249, 246, 0.95);
+  --nav-border: #E9D5FF;
+  --ribbon-bg: #3B0764;
+  --btn-main: #4A044E;
+  --btn-hover: #3B0764;
+  --btn-text: #FFFFFF;
+  --accent-gold: #FBBF24;
+}
+*/
+
+/* ==========================================================================
+   DYNAMIC CSS SHORTCUT CLASSES (DO NOT MODIFY)
+   Use these in App.jsx to inherit the active theme automatically!
+   ========================================================================== */
+
+/* 1. Page Background */
+.theme-bg {
+  background-color: var(--app-bg) !important;
+}
+
+/* 2. Top Announcement Ribbon */
+.theme-ribbon {
+  background-color: var(--ribbon-bg) !important;
+  color: #FFFFFF !important;
+}
+
+/* 3. Main Sticky Header Bar */
+.theme-nav {
+  background-color: var(--nav-bg) !important;
+  border-bottom: 1px solid var(--nav-border) !important;
+}
+
+/* 4. Primary Interactive Buttons */
+.theme-btn-primary {
+  background-color: var(--btn-main) !important;
+  color: var(--btn-text) !important;
+}
+.theme-btn-primary:hover {
+  background-color: var(--btn-hover) !important;
+}
+
+/* 5. Brand Heading Text */
+.theme-text-brand {
+  color: var(--btn-main) !important;
 }

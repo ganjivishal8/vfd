@@ -6,13 +6,18 @@ export default {
   ],
   theme: {
     extend: {
+      // 1. Add this new fontFamily section!
+      fontFamily: {
+        sans: ['"Cormorant Garamond"', 'sans-serif'],
+        serif: ['Inter', 'serif'],
+      },
       colors: {
         brand: {
-          50: '#fdf4f5',
-          100: '#fbe8eb',
-          500: '#e11d48',
-          600: '#be123c',
-          700: '#9f1239',
+          DEFAULT: 'var(--brand-main)',  // The primary button/header color
+          dark: 'var(--brand-dark)',     // Hover states and dark text
+          light: 'var(--brand-light)',   // Soft backgrounds for active tabs
+          accent: 'var(--brand-accent)', // Gold/Copper highlight text
+          bg: 'var(--brand-bg)'          // The main page background
         }
       }
     },
